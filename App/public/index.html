@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<title>Conquêtes Sociales</title>
+<style>
+  :root {
+    --ink:#0f0e17; --ink2:#1a1827; --ink3:#232136;
+    --gold:#c9a84c; --gold2:#e8c97a;
+    --paper:#f5f0e8; --muted:#7a7068; --muted2:#9a9088;
+    --border:rgba(201,168,76,0.2); --border2:rgba(201,168,76,0.38);
+    --bleu:#002395; --rouge:#ED2939;
+    --travail:#4a7c2f; --travail-l:#8fd45e;
+    --femmes:#a0315a; --femmes-l:#e07aaa;
+    --droits:#1a5fa8; --droits-l:#7ab0e8;
+    --sante:#0d6e56; --sante-l:#5dc8a4;
+    --societe:#8a5210; --societe-l:#d4a55a;
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-bottom:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--ink);color:var(--paper);font-family:-apple-system,'Helvetica Neue',sans-serif;height:100%;overflow:hidden}
+  #app{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;background:var(--ink)}
+
+  /* HEADER */
+  .app-header{flex-shrink:0;padding-top:calc(var(--safe-top) + 14px);background:var(--ink);border-bottom:0.5px solid var(--border)}
+  .header-inner{display:flex;align-items:center;justify-content:space-between;padding:0 18px 12px}
+  .header-title{font-size:20px;font-weight:700;letter-spacing:-0.3px;color:var(--gold2)}
+  .header-sub{font-size:11px;color:var(--muted);margin-top:1px}
+  .quiz-btn-header{background:var(--gold);color:var(--ink);border:none;border-radius:20px;padding:7px 16px;font-size:13px;font-weight:700;cursor:pointer}
+  .tricolor{display:flex;height:2px}
+  .tricolor span{flex:1}
+  .tc-b{background:var(--bleu)}.tc-w{background:rgba(255,255,255,0.4)}.tc-r{background:var(--rouge)}
+
+  /* FILTERS */
+  .filters{flex-shrink:0;display:flex;gap:7px;padding:10px 18px;overflow-x:auto;scrollbar-width:none;background:var(--ink2);border-bottom:0.5px solid var(--border)}
+  .filters::-webkit-scrollbar{display:none}
+  .filter-btn{flex-shrink:0;padding:5px 13px;border-radius:20px;border:0.5px solid rgba(201,168,76,0.3);background:transparent;font-size:12px;color:var(--muted2);cursor:pointer;font-family:inherit;transition:all 0.15s}
+  .filter-btn.active{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:700}
+
+  /* TIMELINE */
+  .tl-wrap{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(var(--safe-bottom) + 14px);position:relative}
+  .tl-wrap::before{content:'';position:absolute;left:32px;top:0;bottom:0;width:0.5px;background:var(--border)}
+  .event{display:flex;gap:12px;margin-bottom:14px;position:relative}
+  .ev-dot-col{flex-shrink:0;width:18px;display:flex;align-items:flex-start;justify-content:center;padding-top:22px;position:relative;z-index:1}
+  .ev-dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);transition:transform 0.2s}
+  .event:active .ev-dot{transform:scale(1.3)}
+  .cat-travail .ev-dot{background:var(--travail)}
+  .cat-femmes  .ev-dot{background:var(--femmes)}
+  .cat-droits  .ev-dot{background:var(--droits)}
+  .cat-sante   .ev-dot{background:var(--sante)}
+  .cat-societe .ev-dot{background:var(--societe)}
+
+  /* CARD */
+  .ev-card{flex:1;background:var(--ink2);border:0.5px solid var(--border);border-radius:16px;overflow:hidden;cursor:pointer;transition:border-color 0.2s}
+  .ev-card.open{border-color:var(--border2)}
+  .ev-card:active{opacity:0.88}
+
+  /* YEAR BAND */
+  .ev-year-band{padding:10px 14px 0;display:flex;align-items:center;gap:10px}
+  .ev-year{font-size:28px;font-weight:800;color:var(--gold);letter-spacing:-1px;line-height:1}
+  .ev-cat-badge{font-size:9px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap}
+  .badge-travail{background:rgba(74,124,47,0.25);color:var(--travail-l)}
+  .badge-femmes {background:rgba(160,49,90,0.25);color:var(--femmes-l)}
+  .badge-droits {background:rgba(26,95,168,0.25);color:var(--droits-l)}
+  .badge-sante  {background:rgba(13,110,86,0.25);color:var(--sante-l)}
+  .badge-societe{background:rgba(138,82,16,0.25);color:var(--societe-l)}
+
+  /* CARD BODY */
+  .ev-body-top{padding:6px 14px 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .ev-title{font-size:15px;font-weight:700;color:#f0e9d6;line-height:1.25;flex:1}
+  .ev-summary{font-size:12px;color:var(--muted2);margin-top:4px;line-height:1.5}
+  .ev-chevron{font-size:10px;color:var(--gold);margin-top:3px;flex-shrink:0;transition:transform 0.2s}
+  .ev-card.open .ev-chevron{transform:rotate(180deg)}
+
+  /* DETAIL */
+  .ev-detail{max-height:0;overflow:hidden;transition:max-height 0.35s ease}
+  .ev-detail.open{max-height:800px}
+  .ev-detail-inner{padding:12px 14px 14px;border-top:0.5px solid var(--border)}
+  .ev-quote{font-size:13px;font-style:italic;color:var(--gold2);line-height:1.65;margin-bottom:10px;border-left:2px solid var(--gold);padding-left:10px;opacity:0.92}
+  .ev-quote-attr{font-size:10px;color:var(--muted);font-style:normal;margin-top:4px}
+  .ev-detail-text{font-size:13px;color:#b0a898;line-height:1.7}
+  .ev-impact{margin-top:10px;padding:9px 12px;border-radius:10px;font-size:12px;line-height:1.55;border-left:2px solid}
+  .impact-travail{background:rgba(74,124,47,0.12);border-color:var(--travail);color:var(--travail-l)}
+  .impact-femmes {background:rgba(160,49,90,0.12);border-color:var(--femmes);color:var(--femmes-l)}
+  .impact-droits {background:rgba(26,95,168,0.12);border-color:var(--droits);color:var(--droits-l)}
+  .impact-sante  {background:rgba(13,110,86,0.12);border-color:var(--sante);color:var(--sante-l)}
+  .impact-societe{background:rgba(138,82,16,0.12);border-color:var(--societe);color:var(--societe-l)}
+  .ev-figures{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .ev-figure{font-size:10px;padding:3px 9px;border-radius:10px;border:0.5px solid var(--border);color:var(--muted2)}
+
+  /* ARCHIVES */
+  .ev-archives{margin-top:12px;padding-top:10px;border-top:0.5px solid var(--border)}
+  .ev-archives-label{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  .ev-archive-links{display:flex;flex-wrap:wrap;gap:6px}
+  .ev-archive-link{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--gold2);background:rgba(201,168,76,0.07);border:0.5px solid var(--border);border-radius:8px;padding:5px 10px;text-decoration:none}
+  .ev-archive-link:active{opacity:0.7}
+
+  /* QUIZ */
+  .quiz-screen{display:none;flex-direction:column;position:absolute;top:0;left:0;right:0;bottom:0;background:var(--ink);z-index:100}
+  .quiz-screen.visible{display:flex}
+  .quiz-header{flex-shrink:0;padding:calc(var(--safe-top) + 14px) 18px 12px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+  .quiz-close{background:rgba(255,255,255,0.07);border:none;color:var(--muted);font-size:14px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .quiz-title-txt{font-size:15px;font-weight:700;color:var(--gold2)}
+  .quiz-prog-wrap{flex-shrink:0;padding:10px 18px 0}
+  .quiz-prog-bar{height:3px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;margin-bottom:5px}
+  .quiz-prog-fill{height:100%;background:var(--gold);border-radius:2px;transition:width 0.4s ease}
+  .quiz-counter{font-size:11px;color:var(--muted);text-align:right}
+  .quiz-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px calc(var(--safe-bottom) + 16px);display:flex;flex-direction:column}
+
+  /* Question year badge */
+  .quiz-year-badge{display:inline-block;font-size:24px;font-weight:800;color:var(--gold);margin-bottom:10px;letter-spacing:-1px}
+
+  .quiz-q-box{background:var(--ink2);border:0.5px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px}
+  .quiz-q-cat{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:7px}
+  .quiz-q-text{font-size:16px;font-weight:700;color:#f0e9d6;line-height:1.4}
+  .quiz-choices{display:flex;flex-direction:column;gap:9px;margin-bottom:14px}
+  .quiz-choice{background:var(--ink2);border:0.5px solid var(--border);border-radius:12px;padding:13px 14px;font-size:14px;color:#cec4b2;cursor:pointer;text-align:left;font-family:inherit;transition:all 0.15s;display:flex;align-items:center;gap:10px;line-height:1.35}
+  .quiz-choice:active:not([disabled]){transform:scale(0.98)}
+  .choice-letter{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.05);border:0.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--gold)}
+  .quiz-choice.correct{background:rgba(13,110,86,0.2);border-color:var(--sante);color:#7de8c8}
+  .quiz-choice.correct .choice-letter{background:var(--sante);color:#fff;border-color:var(--sante)}
+  .quiz-choice.wrong{background:rgba(237,41,57,0.12);border-color:rgba(237,41,57,0.5);color:#f08090}
+  .quiz-choice.wrong .choice-letter{background:rgba(237,41,57,0.4);color:#fff;border-color:var(--rouge)}
+  .quiz-feedback{display:none;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.6;margin-bottom:14px}
+  .quiz-feedback.visible{display:block}
+  .quiz-feedback.ok{background:rgba(13,110,86,0.15);color:#7de8c8;border:0.5px solid var(--sante)}
+  .quiz-feedback.ko{background:rgba(237,41,57,0.12);color:#f08090;border:0.5px solid rgba(237,41,57,0.4)}
+  .quiz-next-btn{background:var(--gold);color:var(--ink);border:none;border-radius:14px;padding:15px;font-size:15px;font-weight:700;cursor:pointer;width:100%;font-family:inherit;display:none;margin-top:auto}
+  .quiz-next-btn.visible{display:block}
+
+  /* RESULTS */
+  .results-screen{display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:var(--ink);z-index:101;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--safe-top) + 30px) 24px calc(var(--safe-bottom) + 30px)}
+  .results-screen.visible{display:flex}
+  .results-medal{font-size:56px;text-align:center;margin-bottom:14px}
+  .results-score{font-size:52px;font-weight:800;color:var(--gold2);text-align:center}
+  .results-label{font-size:13px;color:var(--muted);margin-top:4px;text-align:center}
+  .results-msg{margin-top:20px;background:var(--ink2);border:0.5px solid var(--border);border-radius:14px;padding:16px 18px;font-size:14px;color:#b8aa96;text-align:center;line-height:1.6;width:100%}
+  .results-actions{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:20px}
+  .results-retry{background:var(--gold);color:var(--ink);border:none;border-radius:14px;padding:15px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+  .results-back{background:var(--ink2);color:var(--muted);border:0.5px solid var(--border);border-radius:14px;padding:14px;font-size:14px;cursor:pointer;font-family:inherit}
+  .empty{text-align:center;padding:3rem 1rem;color:var(--muted);font-size:14px}
+
+  /* TAB BAR */
+  .tab-bar{flex-shrink:0;display:flex;background:var(--ink2);border-top:0.5px solid var(--border);padding-bottom:var(--safe-bottom)}
+  .tab-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px 6px;border:none;background:transparent;color:var(--muted);cursor:pointer;font-family:inherit;gap:3px;font-size:9px;font-weight:600;letter-spacing:0.3px}
+  .tab-btn.active{color:var(--gold)}
+  .tab-btn svg{width:20px;height:20px}
+
+  /* APPS SCREEN */
+  .apps-screen{display:none;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(var(--safe-bottom) + 14px)}
+  .apps-screen.visible{display:block}
+  .apps-version{text-align:center;color:var(--muted);font-size:11px;padding:10px 0 18px;letter-spacing:0.5px}
+  .apps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .app-tile{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none}
+  .app-tile:active{opacity:0.7}
+  .app-icon{width:62px;height:62px;border-radius:14px;background:var(--ink3);border:0.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden}
+  .app-icon img{width:100%;height:100%;object-fit:cover;border-radius:13px}
+  .app-name{font-size:10px;color:var(--muted2);text-align:center;line-height:1.3;max-width:72px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="app-header">
+    <div class="header-inner">
+      <div>
+        <div class="header-title">Conquêtes sociales</div>
+        <div class="header-sub">Histoire sociale de la France</div>
+      </div>
+      <button class="quiz-btn-header" onclick="startQuiz()">Quizz ▶</button>
+    </div>
+    <div class="tricolor"><span class="tc-b"></span><span class="tc-w"></span><span class="tc-r"></span></div>
+  </div>
+
+  <div class="filters">
+    <button class="filter-btn active" onclick="setFilter('all',this)">Tout</button>
+    <button class="filter-btn" onclick="setFilter('travail',this)">Travail</button>
+    <button class="filter-btn" onclick="setFilter('femmes',this)">Femmes</button>
+    <button class="filter-btn" onclick="setFilter('droits',this)">Droits civils</button>
+    <button class="filter-btn" onclick="setFilter('sante',this)">Santé</button>
+    <button class="filter-btn" onclick="setFilter('societe',this)">Société</button>
+  </div>
+
+  <div class="tl-wrap" id="timeline"></div>
+
+  <div class="quiz-screen" id="quizScreen">
+    <div class="quiz-header">
+      <button class="quiz-close" onclick="closeQuiz()">✕</button>
+      <div class="quiz-title-txt">Quizz</div>
+      <div style="width:32px"></div>
+    </div>
+    <div class="quiz-prog-wrap">
+      <div class="quiz-prog-bar"><div class="quiz-prog-fill" id="quizProgFill"></div></div>
+      <div class="quiz-counter" id="quizCounter"></div>
+    </div>
+    <div class="quiz-body" id="quizBody"></div>
+  </div>
+
+  <div class="results-screen" id="resultsScreen">
+    <div class="results-medal" id="resultsMedal"></div>
+    <div class="results-score" id="resultsScore"></div>
+    <div class="results-label" id="resultsLabel"></div>
+    <div class="results-msg" id="resultsMsg"></div>
+    <div class="results-actions">
+      <button class="results-retry" onclick="startQuiz()">Recommencer</button>
+      <button class="results-back" onclick="closeResults()">Retour à la frise</button>
+    </div>
+  </div>
+
+  <!-- APPS SCREEN -->
+  <div class="apps-screen" id="appsScreen">
+    <div class="apps-version">v1.0 · © Michel Garlandat</div>
+    <div class="apps-grid" id="appsGrid"></div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tabFrise" onclick="showTab('frise')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      Frise
+    </button>
+    <button class="tab-btn" id="tabQuizz" onclick="startQuiz()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Quizz
+    </button>
+    <button class="tab-btn" id="tabApps" onclick="showTab('apps')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Mes apps
+    </button>
+  </div>
+</div>
+
+<script>
+const CL={travail:"Travail",femmes:"Droits des femmes",droits:"Libertés civiles",sante:"Santé & social",societe:"Société"};
+
+const EV=[
+  {year:1792,cat:"droits",
+   title:"Loi sur le divorce",
+   summary:"La Révolution consacre le droit à se séparer — une première en Europe.",
+   quote:"« Les femmes ont le droit de monter sur l'échafaud ; elles doivent avoir également celui de monter à la Tribune. »",
+   qa:"— Olympe de Gouges, 1791",
+   detail:"Adoptée le 20 septembre 1792 par l'Assemblée législative, cette loi instaure le divorce civil pour incompatibilité d'humeur, par consentement mutuel, ou à la demande d'un seul époux. La France devient pionnière en Europe. Napoléon la limitera en 1803 ; la loi Bonald la supprimera en 1816 sous la Restauration. Le divorce ne sera rétabli qu'en 1884 par la loi Naquet.",
+   impact:"Première rupture avec l'indissolubilité du mariage religieux. Le mariage devient un contrat civil résiliable.",
+   figures:["Condorcet","Olympe de Gouges","Assemblée législative"],
+   archives:[
+     {l:"📜 Texte loi 1792 — Gallica",u:"https://gallica.bnf.fr/ark:/12148/bpt6k496623/f1.item"},
+   ]},
+
+  {year:1898,cat:"femmes",
+   title:"Permis de conduire pour les femmes",
+   summary:"Marie Anne Labrousse obtient le premier permis de conduire délivré à une femme en France.",
+   quote:"« L'automobile est une machine à libérer les esprits autant que les corps. »",
+   qa:"— Presse féministe, 1898",
+   detail:"En 1898, Marie Anne Labrousse obtient l'autorisation préfectorale de conduire un véhicule à moteur, première femme en France à en bénéficier. L'automobile, dont le premier brevet français date de 1893, ouvre un espace de liberté de mouvement à une époque où les droits civiques des femmes restent très limités.",
+   impact:"Symbole de l'autonomie de déplacement des femmes, bien avant le droit de vote (1944) ou l'autorisation d'ouvrir un compte bancaire (1965).",
+   figures:["Marie Anne Labrousse"],
+   archives:[
+     {l:"📷 Femmes & automobile 1900 — Gallica",u:"https://gallica.bnf.fr/recherche/firstresult?lang=FR&tous=femme+automobile+1900"},
+   ]},
+
+  {year:1936,cat:"travail",
+   title:"Front populaire & congés payés",
+   summary:"Deux semaines de congés payés, 40 heures — les « grèves de la joie ».",
+   quote:"« Il y a un fait nouveau et magnifique dans la vie française : les ouvriers ont osé. »",
+   qa:"— Simone Weil, juin 1936",
+   detail:"Les accords de Matignon, signés le 8 juin 1936 après 2 millions de grévistes occupant leurs usines, accordent 15 jours de congés payés, la semaine de 40 heures et des conventions collectives. Léo Lagrange crée les billets SNCF à 40% de réduction. Des millions de Français partent en vacances pour la première fois.",
+   impact:"Naissance du tourisme ouvrier. L'été 1936 reste dans la mémoire collective comme la grande fête sociale du XXe siècle.",
+   figures:["Léon Blum","Léo Lagrange","CGT","2 millions de grévistes"],
+   archives:[
+     {l:"🎬 Grèves 1936 en images — INA",u:"https://www.ina.fr/ina-eclaire-actu/les-greves-du-front-populaire-1936"},
+     {l:"📷 Grévistes métallurgie Paris 1936 — Wikimedia",u:"https://commons.wikimedia.org/wiki/File:Gr%C3%A9vistes-m%C3%A9tallurgie-usine-banlieue-Paris1936.jpg"},
+     {l:"📜 Accords de Matignon — Assemblée nationale",u:"https://www.assemblee-nationale.fr/dyn/histoire-et-patrimoine/troisieme-republique/adoption-et-publication-du-programme-du-rassemblement-populaire-victoire-du-front-populaire"},
+   ]},
+
+  {year:1944,cat:"femmes",
+   title:"Le vote des femmes",
+   summary:"Ordonnance d'Alger — les Françaises votent enfin, avec 50 ans de retard sur les hommes.",
+   quote:"« Les femmes seront électrices et éligibles dans les mêmes conditions que les hommes. »",
+   qa:"— Ordonnance du 21 avril 1944, Alger",
+   detail:"C'est le député communiste Fernand Grenier qui impose l'amendement clé le 25 mars 1944 à l'Assemblée d'Alger (51 voix contre 16). Le Sénat avait rejeté le droit de vote des femmes en 1919, 1925, 1931 et 1932. Le premier vote a lieu aux élections municipales du 29 avril 1945.",
+   impact:"12 millions de nouvelles électrices. 33 femmes élues à l'Assemblée constituante en octobre 1945.",
+   figures:["Fernand Grenier","Louise Weiss","Général de Gaulle","Germaine Poinso-Chapuis"],
+   archives:[
+     {l:"🎬 Premier vote des femmes — INA",u:"https://www.ina.fr/ina-eclaire-actu/le-droit-de-vote-des-femmes-en-france"},
+     {l:"📜 Ordonnance 21 avril 1944 — Assemblée nationale",u:"https://www.assemblee-nationale.fr/dyn/histoire-et-patrimoine/deuxieme-guerre-mondiale/l-accession-des-femmes-au-droit-de-vote"},
+     {l:"📷 Archives vote femmes 1945 — Gallica",u:"https://gallica.bnf.fr/recherche/firstresult?lang=FR&tous=vote+femmes+1945"},
+   ]},
+
+  {year:1945,cat:"sante",
+   title:"La Sécurité sociale",
+   summary:"Pierre Laroque bâtit un système de protection universelle — du berceau à la tombe.",
+   quote:"« Chacun contribue selon ses facultés et reçoit selon ses besoins. »",
+   qa:"— Pierre Laroque, 1945",
+   detail:"Les ordonnances des 4 et 19 octobre 1945 créent la Sécurité sociale. Pierre Laroque en est l'architecte, inspiré par le rapport Beveridge (1942). Ambroise Croizat, ministre communiste du Travail, en assure la mise en place opérationnelle. Le système couvre maladie, maternité, invalidité, vieillesse et accidents du travail.",
+   impact:"L'espérance de vie passe de 60 ans en 1945 à plus de 82 ans aujourd'hui. Fin des grandes catastrophes sanitaires liées à la pauvreté.",
+   figures:["Pierre Laroque","Ambroise Croizat","Général de Gaulle"],
+   archives:[
+     {l:"🎬 Croizat & la Sécu — INA",u:"https://www.ina.fr/recherche?search=croizat+securite+sociale"},
+     {l:"📜 Ordonnance 4 oct. 1945 — Legifrance",u:"https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000699788"},
+   ]},
+
+  {year:1965,cat:"femmes",
+   title:"Autonomie juridique des femmes",
+   summary:"La loi abolit l'autorisation maritale — une femme peut ouvrir un compte sans son mari.",
+   quote:"« On ne naît pas femme, on le devient. »",
+   qa:"— Simone de Beauvoir, Le Deuxième Sexe, 1949",
+   detail:"Avant 1965, une femme mariée ne pouvait ni ouvrir un compte, ni signer un contrat, ni exercer une profession sans l'autorisation de son mari. Le Code Napoléon de 1804 la considérait comme une mineure civile. La loi du 13 juillet 1965 lui donne la pleine capacité juridique.",
+   impact:"Fin de la tutelle juridique du mari — 161 ans après le Code Napoléon. Première étape vers l'indépendance économique.",
+   figures:["Simone de Beauvoir","Jean Foyer","Gisèle Halimi"],
+   archives:[
+     {l:"🎬 Autonomie des femmes — INA",u:"https://www.ina.fr/recherche?search=autonomie+femmes+1965"},
+     {l:"📜 Loi 13 juillet 1965 — Legifrance",u:"https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000693900"},
+   ]},
+
+  {year:1975,cat:"femmes",
+   title:"Loi Veil sur l'IVG",
+   summary:"Simone Veil défend devant 481 hommes et 9 femmes le droit à l'avortement.",
+   quote:"« Aucune femme ne recourt de gaieté de cœur à l'avortement. Il suffit d'écouter les femmes. »",
+   qa:"— Simone Veil, 26 novembre 1974",
+   detail:"La loi Veil est adoptée le 17 janvier 1975 par 284 voix contre 189, après 25 heures de débat houleux. La ministre de la Santé, rescapée d'Auschwitz, prononce un discours historique devant une Assemblée composée de 481 hommes et 9 femmes seulement. Inscrit dans la Constitution en mars 2024.",
+   impact:"Fin des 300 000 avortements clandestins annuels. Droit constitutionnalisé en mars 2024 — première mondiale.",
+   figures:["Simone Veil","Gisèle Halimi","MLF","Manifeste des 343"],
+   archives:[
+     {l:"🎬 Discours Veil 1974 — INA",u:"https://www.ina.fr/ina-eclaire-actu/simone-veil-loi-avortement-ivg-discours-assemblee-nationale-debat"},
+     {l:"📜 Texte intégral discours — Assemblée nationale",u:"https://www2.assemblee-nationale.fr/decouvrir-l-assemblee/histoire/grands-discours-parlementaires/simone-veil-26-novembre-1974"},
+     {l:"📜 Loi Veil 1975 — Legifrance",u:"https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000514121"},
+   ]},
+
+  {year:1982,cat:"societe",
+   title:"Dépénalisation de l'homosexualité",
+   summary:"La loi Badinter efface la discrimination héritée de Vichy.",
+   quote:"« La liberté ne se divise pas. »",
+   qa:"— Robert Badinter, garde des Sceaux, 1982",
+   detail:"La loi de Vichy (1942) avait fixé à 21 ans (contre 15 pour les hétérosexuels) l'âge de la majorité sexuelle homosexuelle. Cette discrimination, maintenue après la Libération, est abolie par la loi du 4 août 1982 sous le gouvernement Mauroy, à l'initiative de Robert Badinter. En 1990, l'OMS retire l'homosexualité de la liste des maladies mentales.",
+   impact:"Fin d'une discrimination de 40 ans héritée du régime de Vichy. Première étape vers l'égalité des droits LGBT.",
+   figures:["Robert Badinter","Jack Lang","Pierre Mauroy"],
+   archives:[
+     {l:"🎬 Badinter & dépénalisation — INA",u:"https://www.ina.fr/recherche?search=badinter+depénalisation+homosexualité+1982"},
+     {l:"📜 Loi Badinter 4 août 1982 — Legifrance",u:"https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000700567"},
+   ]},
+
+  {year:1998,cat:"travail",
+   title:"Les 35 heures",
+   summary:"La loi Aubry réduit la durée légale — partager le travail pour réduire le chômage.",
+   quote:"« Le travail est un droit, mais il doit aussi laisser place à la vie. »",
+   qa:"— Martine Aubry, 1998",
+   detail:"Les lois Aubry de 1998 et 2000 réduisent la durée légale à 35 heures par semaine. Portée par Martine Aubry dans le gouvernement Jospin, la mesure est l'une des plus débattues de la Ve République. L'objectif : partager le travail pour résorber le chômage de masse.",
+   impact:"Création estimée de 350 000 emplois. Naissance de la RTT dans la culture professionnelle française.",
+   figures:["Martine Aubry","Lionel Jospin","CFDT","CGT"],
+   archives:[
+     {l:"🎬 Aubry & les 35h — INA",u:"https://www.ina.fr/recherche?search=35+heures+aubry"},
+     {l:"📜 Loi Aubry 13 juin 1998 — Legifrance",u:"https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000574343"},
+   ]},
+
+  {year:2013,cat:"societe",
+   title:"Le mariage pour tous",
+   summary:"La loi Taubira ouvre le mariage et l'adoption aux couples de même sexe.",
+   quote:"« La liberté, c'est aussi de pouvoir choisir qui l'on aime et avec qui l'on construit sa vie. »",
+   qa:"— Christiane Taubira, 2013",
+   detail:"Adoptée le 23 avril 2013, portée par Christiane Taubira, la loi fait de la France le 14e pays au monde à légaliser le mariage homosexuel. Le premier mariage est célébré à Montpellier le 29 mai 2013, entre Vincent Autin et Bruno Boileau. Plus de 70 000 mariages homosexuels célébrés les cinq premières années.",
+   impact:"Égalité juridique complète pour les couples de même sexe en matière de mariage, adoption et succession.",
+   figures:["Christiane Taubira","François Hollande","APGL","Inter-LGBT"],
+   archives:[
+     {l:"🎬 Débat loi Taubira — LCP Assemblée nationale",u:"https://lcp.fr/recherche?q=mariage+pour+tous"},
+     {l:"📜 Loi Taubira 2013 — Legifrance",u:"https://www.legifrance.gouv.fr/loda/id/JORFTEXT000027414179"},
+     {l:"🎬 Premier mariage Montpellier — INA",u:"https://www.ina.fr/recherche?search=premier+mariage+homosexuel+montpellier+2013"},
+   ]},
+];
+
+const QQ=[
+  {cat:"droits",year:1792,q:"En quelle année la Révolution française instaure-t-elle le divorce civil ?",choices:["1789","1792","1804","1815"],correct:1,expl:"La loi du 20 septembre 1792 par l'Assemblée législative instaure le divorce civil, faisant de la France une pionnière en Europe."},
+  {cat:"droits",year:1792,q:"Qu'advient-il du divorce sous la Restauration ?",choices:["Il est étendu","Il est maintenu","Il est supprimé par la loi Bonald","Il est transféré aux tribunaux"],correct:2,expl:"La loi Bonald de 1816 supprime le divorce. Il ne sera rétabli qu'en 1884 par la loi Naquet."},
+  {cat:"femmes",year:1898,q:"Qui est la première femme à obtenir un permis de conduire en France ?",choices:["Marie Curie","Camille Claudel","Marie Anne Labrousse","Jeanne Lanvin"],correct:2,expl:"Marie Anne Labrousse obtient en 1898 l'autorisation préfectorale de conduire, devenant une des premières femmes au monde à détenir ce droit."},
+  {cat:"travail",year:1936,q:"Combien de jours de congés payés les Accords de Matignon accordent-ils ?",choices:["7 jours","10 jours","15 jours","21 jours"],correct:2,expl:"Les accords de Matignon signés le 8 juin 1936 accordent 15 jours de congés payés pour la première fois."},
+  {cat:"travail",year:1936,q:"Quel nom donne-t-on aux grèves de mai-juin 1936 pour leur atmosphère festive ?",choices:["Grèves de la victoire","Grèves de la joie","Grèves du pain","Grèves de la liberté"],correct:1,expl:"La philosophe Simone Weil les appelle «grèves de la joie» : les 2 millions de grévistes qui occupent leurs usines célèbrent la victoire électorale de la gauche."},
+  {cat:"femmes",year:1944,q:"Par quel texte les femmes françaises obtiennent-elles le droit de vote ?",choices:["La Constitution IVe République","Une loi du Parlement","L'ordonnance d'Alger du 21 avril 1944","Le référendum de 1945"],correct:2,expl:"L'ordonnance du 21 avril 1944, prise par le Gouvernement provisoire à Alger, accorde le droit de vote aux femmes."},
+  {cat:"femmes",year:1944,q:"Quel député communiste impose l'amendement accordant le vote aux femmes en 1944 ?",choices:["Maurice Thorez","Fernand Grenier","Marcel Cachin","Jacques Duclos"],correct:1,expl:"Fernand Grenier impose l'amendement le 25 mars 1944 à l'Assemblée d'Alger (51 voix contre 16)."},
+  {cat:"sante",year:1945,q:"Qui est le principal architecte de la Sécurité sociale française ?",choices:["Jean Monnet","Pierre Laroque","Ambroise Croizat","René Pleven"],correct:1,expl:"Pierre Laroque, haut fonctionnaire, est le concepteur de la Sécurité sociale, inspiré par le rapport Beveridge britannique de 1942."},
+  {cat:"sante",year:1945,q:"Quel ministre du Travail assure la mise en place concrète de la Sécurité sociale ?",choices:["Maurice Thorez","Jacques Duclos","Ambroise Croizat","Marcel Cachin"],correct:2,expl:"Ambroise Croizat, dit «père de la Sécurité sociale», assure son déploiement opérationnel en tant que ministre communiste du Travail."},
+  {cat:"femmes",year:1965,q:"Avant 1965, que nécessitait l'ouverture d'un compte bancaire par une femme mariée ?",choices:["Une attestation notariale","L'autorisation de son mari","Une caution","Un certificat de mariage"],correct:1,expl:"Le Code Napoléon de 1804 considérait la femme mariée comme une mineure civile, incapable d'agir sans l'autorisation de son mari."},
+  {cat:"femmes",year:1975,q:"Combien de femmes siégeaient à l'Assemblée le jour du discours de Simone Veil ?",choices:["3","6","9","14"],correct:2,expl:"Le 26 novembre 1974, seules 9 femmes siégeaient parmi les 490 députés de l'Assemblée nationale."},
+  {cat:"femmes",year:1975,q:"Dans quel texte fondamental le droit à l'IVG est-il inscrit en 2024 ?",choices:["Le Code de la santé","La CEDH","La Constitution française","Le Code civil"],correct:2,expl:"En mars 2024, la France devient le premier pays au monde à inscrire la liberté de recourir à l'IVG dans sa Constitution."},
+  {cat:"societe",year:1982,q:"Quel régime avait instauré la discrimination sur l'âge de la majorité sexuelle homosexuelle ?",choices:["La IIIe République","Le gouvernement de Vichy","La Libération","La IVe République"],correct:1,expl:"Le gouvernement de Vichy (1942) a fixé à 21 ans (contre 15) l'âge de la majorité sexuelle pour les relations homosexuelles."},
+  {cat:"societe",year:1982,q:"En quelle année l'OMS retire-t-elle l'homosexualité de sa liste des maladies mentales ?",choices:["1982","1987","1990","1994"],correct:2,expl:"L'Organisation mondiale de la santé retire l'homosexualité de la Classification internationale des maladies en 1990."},
+  {cat:"travail",year:1998,q:"Quel était l'objectif principal affiché de la loi sur les 35 heures ?",choices:["Augmenter la productivité","Réduire le chômage par le partage du travail","Harmoniser les règles européennes","Favoriser les exportations"],correct:1,expl:"L'objectif premier était le partage du travail : réduire le temps de travail de chacun pour créer des emplois et résorber le chômage de masse."},
+  {cat:"travail",year:1998,q:"Sous quel gouvernement la loi sur les 35 heures est-elle adoptée ?",choices:["Gouvernement Chirac","Gouvernement Jospin","Gouvernement Balladur","Gouvernement Rocard"],correct:1,expl:"Le gouvernement de cohabitation de Lionel Jospin (1997-2002), sous la présidence de Chirac, adopte les lois Aubry."},
+  {cat:"societe",year:2013,q:"En quelle année la loi sur le mariage pour tous est-elle adoptée ?",choices:["2011","2012","2013","2014"],correct:2,expl:"La loi ouvrant le mariage aux couples de même sexe est adoptée le 23 avril 2013, sous la présidence de François Hollande."},
+  {cat:"societe",year:2013,q:"Dans quelle ville est célébré le premier mariage homosexuel en France ?",choices:["Paris","Lyon","Bordeaux","Montpellier"],correct:3,expl:"Le premier mariage homosexuel légal en France est célébré à Montpellier le 29 mai 2013, entre Vincent Autin et Bruno Boileau."},
+  {cat:"femmes",year:1936,q:"Quel pays a accordé le droit de vote aux femmes dès 1893 — 51 ans avant la France ?",choices:["Australie","Suède","Nouvelle-Zélande","Finlande"],correct:2,expl:"La Nouvelle-Zélande est le premier pays au monde à accorder le droit de vote aux femmes en 1893."},
+  {cat:"femmes",year:1965,q:"Quel code juridique avait institué la tutelle du mari sur sa femme ?",choices:["Le Code de 1789","La Charte de 1815","Le Code civil napoléonien de 1804","La Constitution de 1848"],correct:2,expl:"Le Code civil de 1804 plaçait la femme mariée sous l'autorité maritale pour tous les actes civils, la traitant comme une mineure."},
+];
+
+let aF="all", oY=null;
+
+function setFilter(c,b){
+  aF=c; oY=null;
+  document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  render();
+}
+
+function toggleEvent(y){
+  oY = oY===y ? null : y;
+  render();
+}
+
+function render(){
+  const tl=document.getElementById("timeline");
+  const list=aF==="all" ? EV : EV.filter(e=>e.cat===aF);
+  if(!list.length){tl.innerHTML='<div class="empty">Aucun événement.</div>';return;}
+  tl.innerHTML=list.map(ev=>{
+    const o=oY===ev.year;
+    const archives=ev.archives||[];
+    return`<div class="event cat-${ev.cat}" onclick="toggleEvent(${ev.year})">
+      <div class="ev-dot-col"><div class="ev-dot"></div></div>
+      <div class="ev-card ${o?'open':''}">
+        <div class="ev-year-band">
+          <span class="ev-year">${ev.year}</span>
+          <span class="ev-cat-badge badge-${ev.cat}">${CL[ev.cat]}</span>
+        </div>
+        <div class="ev-body-top">
+          <div style="flex:1">
+            <div class="ev-title">${ev.title}</div>
+            <div class="ev-summary">${ev.summary}</div>
+          </div>
+          <span class="ev-chevron">▾</span>
+        </div>
+        <div class="ev-detail ${o?'open':''}">
+          <div class="ev-detail-inner">
+            <div class="ev-quote">${ev.quote}<div class="ev-quote-attr">${ev.qa}</div></div>
+            <div class="ev-detail-text">${ev.detail}</div>
+            <div class="ev-impact impact-${ev.cat}">${ev.impact}</div>
+            <div class="ev-figures">${ev.figures.map(f=>`<span class="ev-figure">${f}</span>`).join('')}</div>
+            ${archives.length?`<div class="ev-archives">
+              <div class="ev-archives-label">📂 Archives &amp; sources</div>
+              <div class="ev-archive-links">${archives.map(a=>`<a class="ev-archive-link" href="${a.u}" target="_blank" rel="noopener">${a.l}</a>`).join('')}</div>
+            </div>`:''}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ── QUIZ ── */
+let qQ=[], qI=0, qSc=0, ans=false;
+
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+function startQuiz(){
+  qQ=shuffle(QQ).slice(0,10);
+  qI=0; qSc=0;
+  document.getElementById("quizScreen").classList.add("visible");
+  document.getElementById("resultsScreen").classList.remove("visible");
+  renderQ();
+}
+
+function closeQuiz(){document.getElementById("quizScreen").classList.remove("visible");}
+function closeResults(){
+  document.getElementById("resultsScreen").classList.remove("visible");
+  document.getElementById("quizScreen").classList.remove("visible");
+}
+
+function renderQ(){
+  ans=false;
+  const q=qQ[qI], tot=qQ.length;
+  document.getElementById("quizProgFill").style.width=(qI/tot*100)+"%";
+  document.getElementById("quizCounter").textContent=`${qI+1} / ${tot}`;
+  const L=["A","B","C","D"];
+  const sh=shuffle(q.choices.map((c,i)=>({t:c,o:i})));
+  const nc=sh.findIndex(c=>c.o===q.correct);
+  document.getElementById("quizBody").innerHTML=`
+    <div class="quiz-year-badge">${q.year}</div>
+    <div class="quiz-q-box">
+      <div class="quiz-q-cat">${CL[q.cat]}</div>
+      <div class="quiz-q-text">${q.q}</div>
+    </div>
+    <div class="quiz-choices">
+      ${sh.map((c,i)=>`<button class="quiz-choice" onclick="answer(${i},${nc},this)"><span class="choice-letter">${L[i]}</span>${c.t}</button>`).join('')}
+    </div>
+    <div class="quiz-feedback" id="qFB"></div>
+    <button class="quiz-next-btn" id="qNxt" onclick="nextQ()">${qI+1<tot?"Question suivante →":"Voir mon score"}</button>`;
+}
+
+function answer(ch,co,btn){
+  if(ans)return; ans=true;
+  document.querySelectorAll('.quiz-choice').forEach(b=>b.setAttribute('disabled','true'));
+  const q=qQ[qI], fb=document.getElementById("qFB");
+  document.getElementById("qNxt").classList.add("visible");
+  if(ch===co){
+    qSc++;
+    btn.classList.add("correct");
+    fb.className="quiz-feedback visible ok";
+    fb.textContent="✓ "+q.expl;
+  } else {
+    btn.classList.add("wrong");
+    document.querySelectorAll('.quiz-choice')[co].classList.add("correct");
+    fb.className="quiz-feedback visible ko";
+    fb.textContent="✗ "+q.expl;
+  }
+}
+
+function nextQ(){qI++;if(qI>=qQ.length)showResults();else renderQ();}
+
+function showResults(){
+  document.getElementById("quizProgFill").style.width="100%";
+  const tot=qQ.length, pct=Math.round(qSc/tot*100);
+  const medals=["📚","📚","🥉","🥉","🥉","🥈","🥈","🥈","🥇","🥇","🥇"];
+  const msgs=[
+    "Ces conquêtes méritent d'être mieux connues ! Parcourez la frise pour découvrir les grandes luttes qui ont façonné la France.",
+    "Bon début ! Quelques révisions et vous progresserez rapidement.",
+    "Pas mal ! Vous connaissez les grandes lignes. Encore un peu de lecture pour maîtriser les détails.",
+    "Très bien ! Bonne connaissance de l'histoire sociale française.",
+    "Excellent ! Vous maîtrisez ces conquêtes comme un historien."
+  ];
+  document.getElementById("resultsMedal").textContent=medals[qSc]||"📚";
+  document.getElementById("resultsScore").textContent=`${qSc}/${tot}`;
+  document.getElementById("resultsLabel").textContent=`${pct}% de bonnes réponses`;
+  document.getElementById("resultsMsg").textContent=msgs[Math.floor(qSc/tot*4)]||msgs[4];
+  document.getElementById("resultsScreen").classList.add("visible");
+}
+
+render();
+
+/* ── MES APPLICATIONS ── */
+const APPS=[
+  {name:"États-Unis",id:"id6762370541",e:"🇺🇸"},
+  {name:"Présidents Américains",id:"id6762256169",e:"🏛"},
+  {name:"Familles Royales",id:"id6762098486",e:"👑"},
+  {name:"Leaders Européens",id:"id6762263227",e:"🌍"},
+  {name:"Pays Union Européenne",id:"id6762346365",e:"🇪🇺"},
+  {name:"Rois de France",id:"id6761322546",e:"⚜️"},
+  {name:"Présidents Français",id:"id6761324444",e:"🗼"},
+  {name:"Basilique Saint-Denis",id:"id6761709149",e:"⛪"},
+  {name:"Panthéon Paris",id:"id6761335268",e:"🏛"},
+  {name:"Maréchaux Napoléon",id:"id6761374601",e:"🎖"},
+  {name:"Sénat Paris",id:"id6761363063",e:"🏛"},
+  {name:"Assemblée Paris",id:"id6761361079",e:"🗳"},
+  {name:"Académie française",id:"id6761334922",e:"📚"},
+  {name:"Institut de France",id:"id6761769529",e:"🎓"},
+  {name:"Comédie Française",id:"id6761993002",e:"🎭"},
+  {name:"Scènes Paris",id:"id6761293938",e:"🎬"},
+  {name:"Théâtres Paris",id:"id6760929391",e:"🎪"},
+  {name:"Compositeurs",id:"id6761656628",e:"🎼"},
+  {name:"Capitales d'Europe",id:"id6761421276",e:"🗺"},
+  {name:"Arbres de France",id:"id6761685637",e:"🌳"},
+  {name:"Musées Paris",id:"id6760890465",e:"🖼"},
+  {name:"Cimetières Paris",id:"id6760751055",e:"🕊"},
+  {name:"Bataille Navale",id:"id6762091681",e:"⚓"},
+  {name:"Dames Checkers",id:"id6762076518",e:"♟"},
+  {name:"Belote Calc",id:"id1483084001",e:"🃏"},
+  {name:"Tarots Calc",id:"id1481989301",e:"🔮"},
+  {name:"Cave Manager",id:"id6760126279",e:"🍷"},
+  {name:"Frigo Manager",id:"id6759219383",e:"🧊"},
+  {name:"MesRestaurants",id:"id6760617965",e:"🍽"},
+  {name:"Médisafe",id:"id6761271324",e:"💊"},
+  {name:"Toi ou Moi",id:"id1475884625",e:"🎯"},
+];
+
+function renderApps(){
+  const grid=document.getElementById('appsGrid');
+  grid.innerHTML=APPS.map(a=>`
+    <a class="app-tile" href="https://apps.apple.com/fr/app/${a.id}" target="_blank" rel="noopener">
+      <div class="app-icon" id="icon-${a.id}"><span style="font-size:26px">${a.e}</span></div>
+      <div class="app-name">${a.name}</div>
+    </a>`
+  ).join('');
+  // Charger les vraies icônes via iTunes API
+  const ids=[...new Set(APPS.map(a=>a.id.replace('id','')))];
+  ids.forEach(id=>{
+    fetch(`https://itunes.apple.com/lookup?id=${id}&country=fr`)
+      .then(r=>r.json())
+      .then(d=>{
+        if(d.results&&d.results[0]){
+          const url=d.results[0].artworkUrl100;
+          document.querySelectorAll(`#icon-id${id}`).forEach(el=>{
+            el.innerHTML=`<img src="${url}" alt="" loading="lazy">`;
+          });
+        }
+      }).catch(()=>{});
+  });
+}
+
+function showTab(tab){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  const tl=document.getElementById('timeline');
+  const fi=document.querySelector('.filters');
+  const as=document.getElementById('appsScreen');
+  tl.style.display='none'; fi.style.display='none'; as.classList.remove('visible');
+  if(tab==='frise'){
+    document.getElementById('tabFrise').classList.add('active');
+    tl.style.display=''; fi.style.display='';
+  } else if(tab==='apps'){
+    document.getElementById('tabApps').classList.add('active');
+    renderApps(); as.classList.add('visible');
+  }
+}
+</script>
+</body>
+</html>

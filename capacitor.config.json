@@ -1,0 +1,20 @@
+{
+  "appId": "com.michel.garlandat.conquetesociales",
+  "appName": "Conquetes Sociales",
+  "webDir": "App/public",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#0f0e17",
+  "ios": {
+    "backgroundColor": "#0f0e17",
+    "contentInset": "automatic",
+    "scrollEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    },
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
